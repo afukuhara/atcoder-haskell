@@ -53,7 +53,7 @@ solve (Input n k) = do
 
 loop :: Int -> Int -> [[Int]]
 loop 1 k = [[k]]
-loop n k = concatMap (\(i, ai) -> map (i :) $ loop (n - 1) (k - ai)) [(i, i * n) | i <- [0..(k `div` n)]]
+loop n k = concatMap (\i -> map (i :) $ loop (n - 1) (k - i * n)) [0..(k `div` n)]
 
 -- Do not usually edit below ---------------------------------------------------
 
