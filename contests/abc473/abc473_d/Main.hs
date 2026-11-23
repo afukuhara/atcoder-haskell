@@ -36,23 +36,24 @@ pair p q = (,) <$> p <*> q
 
 -- Edit here ------------------------------------------------------------------
 
-data Input = Input
+data Input = Input Int Int
   deriving (Show)
 
 input :: Parser Input
 input = do
-  -- Example:
-  --
-  -- n  <- int
-  -- xs <- ints n
-  --
-  -- Change Input above and construct it here.
-  pure Input
+  n  <- int
+  k <- int
+  pure $ Input n k
 
 solve :: Input -> IO ()
-solve _ = do
-  -- Write the answer here.
-  pure ()
+solve (Input n k) = do
+  let results = sort $ map reverse $ loop n k
+  mapM_ (putStrLn . unwords . map show) results
+
+
+loop :: Int -> Int -> [[Int]]
+loop 1 k = [[k]]
+loop n k = concatMap (\(i, ai) -> map (i :) $ loop (n - 1) (k - ai)) [(i, i * n) | i <- [0..(k `div` n)]]
 
 -- Do not usually edit below ---------------------------------------------------
 
