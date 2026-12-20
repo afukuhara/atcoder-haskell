@@ -36,23 +36,31 @@ pair p q = (,) <$> p <*> q
 
 -- Edit here ------------------------------------------------------------------
 
-data Input = Input
+data Input = Input Int Int [Int]
   deriving (Show)
 
 input :: Parser Input
 input = do
-  -- Example:
-  --
-  -- n  <- int
-  -- xs <- ints n
-  --
-  -- Change Input above and construct it here.
-  pure Input
+  n  <- int
+  d  <- int
+  xs <- ints n
+  pure $ Input n d xs
 
 solve :: Input -> IO ()
-solve _ = do
-  -- Write the answer here.
-  pure ()
+solve (Input n d xs) = do
+  let initial = - 10_000_000_000
+      pos =  M.fromListWith (+) [(x, 1) | x <- xs]
+      pos_key = M.keys pos
+      pos' = M.filter (\v -> v < 2) $ pos
+      positions = M.fromList [(x, y) | (x, y) <- zip xs [1..n]]
+      zipped = zip3 (initial:pos_key) pos_key ((drop 1 pos_key) ++ [10_000_000_000]) 
+      something (a, b, c) = if abs (a - b) >= d && abs (b - c) >= d then True else False
+      ans = map (\(a, b, c) -> positions M.! b) $ filter (\(a, b, c) -> M.member b pos') $ filter something zipped
+
+  print $ length ans
+  putStrLn $ intercalate " " $ map show $ sort $ ans
+
+
 
 -- Do not usually edit below ---------------------------------------------------
 
