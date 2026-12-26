@@ -36,23 +36,32 @@ pair p q = (,) <$> p <*> q
 
 -- Edit here ------------------------------------------------------------------
 
-data Input = Input
+data Input = Input Int BS.ByteString BS.ByteString [(Int, Int)]
   deriving (Show)
 
 input :: Parser Input
 input = do
-  -- Example:
-  --
-  -- n  <- int
-  -- xs <- ints n
-  --
-  -- Change Input above and construct it here.
-  pure Input
+  q  <- int
+  s <- word
+  t <- word
+  qs <- replicateM q (pair int int)
+  pure $ Input q s t qs
 
 solve :: Input -> IO ()
-solve _ = do
-  -- Write the answer here.
-  pure ()
+solve (Input q s t qs) = do
+  let n = BS.length s
+      m = BS.length t
+      xs = [ if substring l m s == t then 1 else 0 | l <- [0 .. n - m ] ]
+      ss = listArray (0, n) (scanl' (+) 0 xs) :: UArray Int Int
+      ans =
+          [ if (r - l + 1 >= m) && (ss ! (r - m + 1) - ss ! (l - 1)) > 0 then "Yes" else "No"
+            | (l, r) <- qs
+          ]
+  putStrLn $ intercalate "\n" ans
+
+
+substring :: Int -> Int -> BS.ByteString -> BS.ByteString
+substring start len = BS.take len . BS.drop start
 
 -- Do not usually edit below ---------------------------------------------------
 
