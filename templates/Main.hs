@@ -8,7 +8,7 @@ import qualified Data.Map.Strict as M
 import Data.Char (toLower)
 import Data.List (sort, group, groupBy, sortBy, intercalate, scanl')
 import Data.Bool
-import Data.Array.IO (IOUArray, newListArray, readArray, writeArray)
+import Data.Array.IO (IOArray, IOUArray, newListArray, readArray, writeArray)
 import Data.Array.Unboxed (UArray, listArray, (!))
 import qualified Data.Vector.Unboxed as UV
 

@@ -5,10 +5,11 @@ import Control.Monad (replicateM)
 import qualified Data.ByteString.Char8 as BS
 import Data.Attoparsec.ByteString.Char8 hiding (take)
 import qualified Data.Map.Strict as M
-import Data.Char (toLower)
+import Data.Maybe (fromJust)
+import Data.Char (toLower, digitToInt)
 import Data.List (sort, group, groupBy, sortBy, intercalate, scanl')
 import Data.Bool
-import Data.Array.IO (IOUArray, newListArray, readArray, writeArray)
+import Data.Array.IO (IOArray, IOUArray, newListArray, readArray, writeArray, newArray, getElems)
 import Data.Array.Unboxed (UArray, listArray, (!))
 
 -- Common parsers -------------------------------------------------------------
@@ -36,23 +37,66 @@ pair p q = (,) <$> p <*> q
 
 -- Edit here ------------------------------------------------------------------
 
-data Input = Input
+data Input = Input Int Int [Query]
+  deriving (Show)
+
+data Cell
+  = Covered Char
+  | Open Char Int
+  deriving (Show)
+
+getColor :: Cell -> Char
+getColor (Covered c) = c
+getColor (Open c _)  = c
+
+data Query
+  = Cover Int
+  | Paint Char
   deriving (Show)
 
 input :: Parser Input
 input = do
-  -- Example:
-  --
-  -- n  <- int
-  -- xs <- ints n
-  --
-  -- Change Input above and construct it here.
-  pure Input
+  n <- int
+  q <- int
+  queries <- replicateM q $ do
+    t <- int
+    case t of
+      1 -> Cover <$> int
+      2 -> Paint . BS.head <$> word
+      _ -> fail "Invalid query type"
+  pure $ Input n q queries
+
 
 solve :: Input -> IO ()
-solve _ = do
-  -- Write the answer here.
-  pure ()
+solve (Input n q queries) = do
+  cells <- newArray (1, n) (Open 'a' 0) :: IO (IOArray Int Cell)
+  loop 0 0 'a' cells queries
+
+loop :: Int              -- 現在時刻
+     -> Int              -- 最後の全体塗り替え時刻
+     -> Char             -- 最後の全体塗り替え色
+     -> IOArray Int Cell -- 各マスの状態
+     -> [Query]
+     -> IO ()
+loop now lastPaintTime lastPaintColor cells (Cover j : restQueries) = do
+  cell <- readArray cells j
+  case cell of
+    Open c t -> do
+      let nc = if lastPaintTime >= t then lastPaintColor else c
+      writeArray cells j (Covered nc)
+      loop (now + 1) lastPaintTime lastPaintColor cells restQueries
+    Covered c -> do
+      writeArray cells j (Open c now)
+      loop (now + 1) lastPaintTime lastPaintColor cells restQueries
+loop now lastPaintTime lastPaintColor cells (Paint c : restQueries) = do
+  loop (now + 1) now c cells restQueries
+loop now lastPaintTime lastPaintColor cells [] = do
+  putStrLn . map getColor' =<< getElems cells
+  where
+    getColor' (Covered c) = c
+    getColor' (Open c t)
+      | lastPaintTime > t = lastPaintColor
+      | otherwise    = c
 
 -- Do not usually edit below ---------------------------------------------------
 
